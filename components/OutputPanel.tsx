@@ -152,8 +152,127 @@ function ActionItemRow({ item }: { item: ActionItem }) {
   );
 }
 
+type HealthTier = {
+  label: string;
+  color: string;
+  ringColor: string;
+  bgColor: string;
+  barColor: string;
+  textColor: string;
+};
+
+function getHealthTier(score: number): HealthTier {
+  if (score >= 9)
+    return {
+      label: "Highly Productive",
+      color: "text-green-400",
+      ringColor: "ring-green-500/40",
+      bgColor: "bg-green-500/8",
+      barColor: "bg-green-500",
+      textColor: "text-green-300",
+    };
+  if (score >= 7)
+    return {
+      label: "On Track",
+      color: "text-emerald-400",
+      ringColor: "ring-emerald-500/40",
+      bgColor: "bg-emerald-500/8",
+      barColor: "bg-emerald-500",
+      textColor: "text-emerald-300",
+    };
+  if (score >= 5)
+    return {
+      label: "Needs Improvement",
+      color: "text-yellow-400",
+      ringColor: "ring-yellow-500/40",
+      bgColor: "bg-yellow-500/8",
+      barColor: "bg-yellow-500",
+      textColor: "text-yellow-300",
+    };
+  return {
+    label: "Unfocused",
+    color: "text-red-400",
+    ringColor: "ring-red-500/40",
+    bgColor: "bg-red-500/8",
+    barColor: "bg-red-500",
+    textColor: "text-red-300",
+  };
+}
+
+function HealthScoreCard({
+  score,
+  summary,
+}: {
+  score: number;
+  summary: string;
+}) {
+  const tier = getHealthTier(score);
+  const pct = ((score - 1) / 9) * 100;
+
+  return (
+    <div
+      className={`rounded-xl border ${tier.ringColor} ring-1 ${tier.bgColor} border-border/40 p-4`}
+    >
+      <div className="flex items-start justify-between gap-4">
+        {/* Score circle */}
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <div
+            className={`w-14 h-14 rounded-full ring-2 ${tier.ringColor} bg-background/60 flex flex-col items-center justify-center`}
+          >
+            <span className={`text-xl font-bold leading-none ${tier.color}`}>
+              {score}
+            </span>
+            <span className="text-[10px] text-muted-foreground leading-none mt-0.5">
+              /10
+            </span>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium mb-0.5">
+              Health Score
+            </p>
+            <p className={`text-sm font-semibold ${tier.color}`}>
+              {tier.label}
+            </p>
+          </div>
+        </div>
+
+        {/* Summary text */}
+        <p className="text-xs text-muted-foreground leading-relaxed flex-1 pt-0.5 hidden sm:block">
+          {summary}
+        </p>
+      </div>
+
+      {/* Progress bar */}
+      <div className="mt-3">
+        <div className="h-1.5 w-full rounded-full bg-muted/40 overflow-hidden">
+          <div
+            className={`h-full rounded-full ${tier.barColor} transition-all duration-700 ease-out`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div className="flex justify-between mt-1">
+          <span className="text-[10px] text-muted-foreground/50">Unfocused</span>
+          <span className="text-[10px] text-muted-foreground/50">
+            Highly Productive
+          </span>
+        </div>
+      </div>
+
+      {/* Summary on mobile */}
+      <p className="text-xs text-muted-foreground leading-relaxed mt-2 sm:hidden">
+        {summary}
+      </p>
+    </div>
+  );
+}
+
 function buildCopyAll(result: MeetingResult): string {
   const lines: string[] = [];
+
+  const tier = getHealthTier(result.healthScore);
+  lines.push(`MEETING HEALTH SCORE: ${result.healthScore}/10 — ${tier.label}`);
+  lines.push(result.healthSummary);
+  lines.push("");
 
   lines.push("MEETING SUMMARY");
   lines.push("=".repeat(40));
@@ -305,6 +424,12 @@ export default function OutputPanel({
 
       {/* Scrollable results */}
       <div className="flex-1 overflow-y-auto space-y-4 scrollbar-thin pr-1">
+        {/* Health Score */}
+        <HealthScoreCard
+          score={result.healthScore}
+          summary={result.healthSummary}
+        />
+
         {/* Summary */}
         <div className="rounded-xl border border-border/50 bg-card/80 p-4">
           <SectionHeader

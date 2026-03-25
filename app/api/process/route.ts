@@ -17,6 +17,14 @@ Rules:
 - For follow-up questions, list things explicitly left unresolved or needing further discussion
 - Return ONLY valid JSON with no markdown, no code fences, no preamble, no explanation
 
+Meeting Health Score rules:
+- Score the meeting from 1–10 based on three factors:
+  1. Outcome density: ratio of concrete action items and decisions relative to the length of discussion (more outputs per word = better)
+  2. Decision quality: were clear, firm decisions reached, or did the meeting end with everything still open?
+  3. Tone and focus: was the conversation focused and constructive, or scattered, circular, or conflict-heavy?
+- Map scores to labels: 9–10 = "Highly Productive", 7–8 = "On Track", 5–6 = "Needs Improvement", 1–4 = "Unfocused"
+- Write a single sentence for healthSummary explaining the score (e.g. "Strong decision-making with clear owners on every action item, though several topics were left unresolved.")
+
 Required JSON structure:
 {
   "summary": "string with 3-5 sentences",
@@ -25,7 +33,9 @@ Required JSON structure:
     { "task": "string", "owner": "string or null", "deadline": "string or null" },
     ...
   ],
-  "followUpQuestions": ["string", "string", ...]
+  "followUpQuestions": ["string", "string", ...],
+  "healthScore": number between 1 and 10,
+  "healthSummary": "one sentence explanation of the score"
 }
 
 If the input has no clear decisions, return an empty array for decisions.
@@ -92,10 +102,15 @@ export async function POST(request: NextRequest) {
       typeof parsed.summary !== "string" ||
       !Array.isArray(parsed.decisions) ||
       !Array.isArray(parsed.actionItems) ||
-      !Array.isArray(parsed.followUpQuestions)
+      !Array.isArray(parsed.followUpQuestions) ||
+      typeof parsed.healthScore !== "number" ||
+      typeof parsed.healthSummary !== "string"
     ) {
       throw new Error("Invalid response structure from AI. Please try again.");
     }
+
+    // Clamp healthScore to valid range
+    parsed.healthScore = Math.max(1, Math.min(10, Math.round(parsed.healthScore)));
 
     return NextResponse.json(parsed);
   } catch (error) {

@@ -9,4 +9,6 @@ export interface MeetingResult {
   decisions: string[];
   actionItems: ActionItem[];
   followUpQuestions: string[];
+  healthScore: number;
+  healthSummary: string;
 }
